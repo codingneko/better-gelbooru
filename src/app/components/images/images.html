@@ -1,0 +1,49 @@
+@if (gelbooru.postResults(); as posts) {
+  @if (posts.length > 0) {
+    <section class="image-grid" aria-label="Search results">
+      @for (post of posts; track post.id) {
+        @if (imageUrl(post); as url) {
+          <button
+            type="button"
+            class="image-result"
+            [class.animated-post]="hasTag(post, 'animated')"
+            [class.video-post]="hasTag(post, 'video')"
+            [attr.aria-label]="'Preview ' + (post.tags || 'Gelbooru post ' + post.id)"
+            (click)="openImage(post)"
+          >
+            @if (brokenImageIds().has(post.id)) {
+              <span
+                class="image-error"
+                role="img"
+                [attr.aria-label]="'Image unavailable for post ' + post.id"
+              >
+                Image unavailable
+              </span>
+            } @else {
+              <img
+                [src]="url"
+                [alt]="post.tags || 'Gelbooru post ' + post.id"
+                loading="lazy"
+                (error)="onImageError(post)"
+              />
+            }
+          </button>
+        }
+      }
+    </section>
+    @if (gelbooru.hasMorePosts()) {
+      <div #loadMoreTrigger class="load-more" aria-live="polite">
+        @if (gelbooru.loadingMorePosts()) {
+          <p role="status">Loading more images…</p>
+        } @else {
+          <button type="button" (click)="loadMore()">Load more images</button>
+        }
+        @if (gelbooru.postLoadError(); as error) {
+          <p class="load-error" role="alert">{{ error }}</p>
+        }
+      </div>
+    }
+  } @else {
+    <p class="empty-results" role="status">No images found for this search.</p>
+  }
+}

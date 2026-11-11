@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.login-card {
+  width: min(100%, 30rem);
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 1rem;
+  background: var(--mat-sys-surface-container-low);
+}
+
+h1,
+h2 {
+  margin-top: 0;
+}
+
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.page-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.saved-message {
+  color: var(--mat-sys-primary);
+}
+
+:host-context(.mat-mdc-dialog-container) .login-card {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

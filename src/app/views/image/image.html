@@ -1,0 +1,105 @@
+<article class="image-detail">
+  <a class="back-link" routerLink="/">Back to search results</a>
+
+  @if (isLoading()) {
+    <p role="status">Loading post…</p>
+  }
+
+  @if (error(); as message) {
+    <p class="detail-error" role="alert">{{ message }}</p>
+  }
+
+  @if (post(); as post) {
+    <h1>Post {{ post.id }}</h1>
+    @if (mediaUrl(post); as url) {
+      <figure class="image-frame">
+        @if (isVideo(post)) {
+          <video [src]="url" controls preload="metadata" playsinline>
+            Your browser does not support video playback.
+          </video>
+        } @else {
+          <img [src]="url" [alt]="post.tags || 'Gelbooru post ' + post.id" />
+        }
+      </figure>
+    }
+
+    <dl class="post-details">
+      @if (post.rating) {
+        <div>
+          <dt>Rating</dt>
+          <dd>{{ post.rating }}</dd>
+        </div>
+      }
+      @if (post.score !== undefined) {
+        <div>
+          <dt>Score</dt>
+          <dd>{{ post.score }}</dd>
+        </div>
+      }
+      @if (post.width !== undefined && post.height !== undefined) {
+        <div>
+          <dt>Dimensions</dt>
+          <dd>{{ post.width }} × {{ post.height }}</dd>
+        </div>
+      }
+      @if (post.file_size !== undefined) {
+        <div>
+          <dt>File size</dt>
+          <dd>{{ post.file_size }} bytes</dd>
+        </div>
+      }
+      @if (post.created_at) {
+        <div>
+          <dt>Posted</dt>
+          @if (postedDate(post.created_at); as date) {
+            <dd>{{ date | date: 'medium' }}</dd>
+          } @else {
+            <dd>{{ post.created_at }}</dd>
+          }
+        </div>
+      }
+      @if (post.user_id !== undefined) {
+        <div>
+          <dt>Uploader ID</dt>
+          <dd>{{ post.user_id }}</dd>
+        </div>
+      }
+      @if (post.source) {
+        <div>
+          <dt>Source</dt>
+          <dd>
+            <a [href]="post.source" target="_blank" rel="noopener noreferrer">{{ post.source }}</a>
+          </dd>
+        </div>
+      }
+      @if (post.md5) {
+        <div>
+          <dt>MD5</dt>
+          <dd>{{ post.md5 }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (tags(post).length > 0) {
+      <section class="post-tags" aria-label="Post tags">
+        <h2>Tags</h2>
+        <ul>
+          @for (tag of tags(post); track tag) {
+            <li>
+              <button
+                mat-button
+                type="button"
+                class="add-tag-button"
+                [attr.aria-label]="'Add ' + tag + ' to search'"
+                (click)="addTagToSearch(tag)"
+              >
+                +
+              </button>
+              <span>{{ tag }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</article>

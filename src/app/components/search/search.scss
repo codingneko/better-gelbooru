@@ -1,0 +1,61 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+}
+
+.search-field {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.search-field ::ng-deep .mat-mdc-text-field-wrapper,
+.search-field ::ng-deep .mdc-notched-outline {
+  border-radius: 999px;
+}
+
+.search-field ::ng-deep .mdc-notched-outline__leading {
+  flex: 0 0 28px;
+  width: 28px;
+  border-radius: 28px 0 0 28px !important;
+}
+
+.search-field ::ng-deep .mdc-notched-outline__trailing {
+  border-radius: 0 999px 999px 0 !important;
+}
+
+.search-button {
+  min-height: 2.5rem;
+  margin-inline: 0.25rem 0.5rem;
+  border-radius: 999px;
+}
+
+.tag-count {
+  float: right;
+  margin-left: 1rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.search-status,
+.search-error {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 0.25rem) 0 auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--mat-sys-surface-container);
+  box-shadow: var(--mat-sys-level2);
+}
+
+.search-error {
+  color: var(--mat-sys-error);
+}

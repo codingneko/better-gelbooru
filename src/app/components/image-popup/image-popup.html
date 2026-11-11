@@ -1,0 +1,24 @@
+<h2 mat-dialog-title>Post {{ data.post.id }}</h2>
+<mat-dialog-content class="image-preview">
+  @if (brokenMedia()) {
+    <p role="img" aria-label="Image unavailable">Image unavailable</p>
+  } @else if (mediaUrl(); as url) {
+    @if (isVideo()) {
+      <video [src]="url" controls preload="metadata" playsinline (error)="onMediaError()">
+        Your browser does not support video playback.
+      </video>
+    } @else {
+      <img
+        [src]="url"
+        [alt]="data.post.tags || 'Gelbooru post ' + data.post.id"
+        (error)="onMediaError()"
+      />
+    }
+  } @else {
+    <p role="img" aria-label="Preview unavailable">Preview unavailable</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Close</button>
+  <button mat-flat-button type="button" (click)="openFullImage()">Full image</button>
+</mat-dialog-actions>

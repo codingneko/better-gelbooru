@@ -1,0 +1,10 @@
+<app-navbar></app-navbar>
+
+<main class="app-content">
+  @if (gelbooru.persistenceError(); as persistenceError) {
+    <p class="storage-error" role="alert">
+      Saved credentials could not be accessed: {{ persistenceError }}
+    </p>
+  }
+  <router-outlet></router-outlet>
+</main>

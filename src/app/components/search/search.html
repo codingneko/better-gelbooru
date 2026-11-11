@@ -1,0 +1,41 @@
+<form class="search-form" [formGroup]="searchForm" (ngSubmit)="search()">
+  <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+    <mat-label>Search tags</mat-label>
+    <input
+      matInput
+      formControlName="tags"
+      [matAutocomplete]="tagAutocomplete"
+      autocomplete="off"
+      aria-label="Search Gelbooru tags"
+    />
+    <button
+      mat-flat-button
+      matSuffix
+      type="submit"
+      class="search-button"
+      [disabled]="gelbooru.postSearchLoading()"
+    >
+      Search
+    </button>
+    <mat-autocomplete
+      #tagAutocomplete="matAutocomplete"
+      (optionSelected)="selectSuggestion($event)"
+    >
+      @for (tag of suggestions(); track tag.name) {
+        <mat-option [value]="tag.name">
+          <span>{{ tag.name }}</span>
+          @if (tag.count !== undefined) {
+            <span class="tag-count">{{ tag.count | number }}</span>
+          }
+        </mat-option>
+      }
+    </mat-autocomplete>
+  </mat-form-field>
+</form>
+
+@if (isLoadingSuggestions()) {
+  <p class="search-status" role="status">Loading tag suggestions…</p>
+}
+@if (suggestionError(); as error) {
+  <p class="search-error" role="alert">{{ error }}</p>
+}

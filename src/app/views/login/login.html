@@ -1,0 +1,91 @@
+<section class="login-card">
+  @if (dialogRef) {
+    <h2 mat-dialog-title>Gelbooru API credentials</h2>
+    <mat-dialog-content>
+      <ng-container *ngTemplateOutlet="credentialsFields"></ng-container>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      @if (gelbooru.credentials()) {
+        <button
+          mat-button
+          type="button"
+          (click)="clearCredentials()"
+          [disabled]="saving || clearing"
+        >
+          {{ clearing ? 'Clearing…' : 'Clear' }}
+        </button>
+      }
+      <button
+        mat-flat-button
+        type="submit"
+        form="credentials-form"
+        [disabled]="credentialsForm.invalid || saving || clearing"
+      >
+        {{ saving ? 'Saving…' : 'Save credentials' }}
+      </button>
+    </mat-dialog-actions>
+  } @else {
+    <h1>Gelbooru API credentials</h1>
+    <p>
+      Add your Gelbooru user ID and API key to use authenticated API requests. You can find these in
+      your Gelbooru account settings.
+    </p>
+    <p>
+      Credentials are saved in this browser's IndexedDB and are not encrypted. Avoid saving them on
+      a shared device.
+    </p>
+    <ng-container *ngTemplateOutlet="credentialsFields"></ng-container>
+    <div class="page-actions">
+      @if (gelbooru.credentials()) {
+        <button
+          mat-button
+          type="button"
+          (click)="clearCredentials()"
+          [disabled]="saving || clearing"
+        >
+          {{ clearing ? 'Clearing…' : 'Clear credentials' }}
+        </button>
+      }
+      <button
+        mat-flat-button
+        type="submit"
+        form="credentials-form"
+        [disabled]="credentialsForm.invalid || saving || clearing"
+      >
+        {{ saving ? 'Saving…' : 'Save credentials' }}
+      </button>
+    </div>
+  }
+</section>
+
+<ng-template #credentialsFields>
+  <form id="credentials-form" [formGroup]="credentialsForm" (ngSubmit)="saveCredentials()">
+    <mat-form-field appearance="outline">
+      <mat-label>User ID</mat-label>
+      <input matInput formControlName="userId" autocomplete="username" inputmode="numeric" />
+      @if (credentialsForm.controls.userId.hasError('required')) {
+        <mat-error>User ID is required.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>API key</mat-label>
+      <input
+        matInput
+        type="password"
+        formControlName="apiKey"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      @if (credentialsForm.controls.apiKey.hasError('required')) {
+        <mat-error>API key is required.</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</ng-template>
+
+@if (formError) {
+  <p class="form-error" role="alert">{{ formError }}</p>
+}
+@if (saved) {
+  <p class="saved-message" role="status">Credentials saved in this browser.</p>
+}

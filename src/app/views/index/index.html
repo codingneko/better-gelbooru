@@ -1,0 +1,10 @@
+@if (gelbooru.postSearchLoading()) {
+  <p class="search-status" role="status">Searching Gelbooru…</p>
+}
+@if (gelbooru.postSearchError(); as error) {
+  <p class="search-error" role="alert">{{ error }}</p>
+}
+@if (gelbooru.postResults(); as posts) {
+  <p class="result-count" role="status">Found {{ posts.length }} posts.</p>
+}
+<app-images></app-images>

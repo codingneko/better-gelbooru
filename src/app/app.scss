@@ -1,0 +1,15 @@
+.storage-error {
+  max-width: 48rem;
+  margin: 0 auto 1rem;
+  color: var(--mat-sys-error);
+}
+
+.app-content {
+  padding: 1.5rem;
+}
+
+@media (max-width: 48rem) {
+  .app-content {
+    padding: 1rem;
+  }
+}

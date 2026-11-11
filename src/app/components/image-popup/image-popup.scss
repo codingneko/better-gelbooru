@@ -1,0 +1,20 @@
+.image-preview {
+  display: grid;
+  min-width: min(70vw, 24rem);
+  min-height: 12rem;
+  max-height: 72vh;
+  place-items: center;
+  overflow: auto;
+}
+
+.image-preview img,
+.image-preview video {
+  display: block;
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+}
+
+.image-preview video {
+  width: 100%;
+}

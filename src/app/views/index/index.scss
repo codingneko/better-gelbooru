@@ -1,0 +1,13 @@
+.search-status,
+.search-error {
+  margin: 0 0 1rem;
+}
+
+.search-error {
+  color: var(--mat-sys-error);
+}
+
+.result-count {
+  margin: 0 0 1rem;
+  color: var(--mat-sys-on-surface-variant);
+}
