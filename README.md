@@ -12,6 +12,8 @@ viewing post details.
 
 ## Install
 
+To install the android application head to Releases and pick the latest .apk file. If you want to build the application in a different way or deploy a web version, read on.
+
 Clone the repository, enter the project directory, and install the locked dependencies:
 
 ```bash
