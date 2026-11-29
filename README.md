@@ -1,86 +1,138 @@
 # Gelbooru
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.6.
+An Angular and Capacitor app for searching Gelbooru posts, previewing images and videos, and
+viewing post details.
 
-## Development server
+## Requirements
 
-To start a local development server, run:
+- Node.js 22.22.3 or newer in the supported Node 22 line
+- npm (the version declared in `package.json` is preferred)
+- For Android development: Android Studio, JDK 21, Android SDK Platform 36, and Android SDK
+  Build-Tools 36.0.0
 
-```bash
-ng serve
-```
+## Install
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Clone the repository, enter the project directory, and install the locked dependencies:
 
 ```bash
-ng generate component component-name
+git clone <repository-url>
+cd Gelbooru
+npm ci
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Replace `<repository-url>` with the URL of your fork or the repository you have access to.
+
+## Run the Angular app
+
+Start the development server:
 
 ```bash
-ng generate --help
+npm start
 ```
 
-## Building
+Open <http://localhost:4200/>. The Angular development server uses `proxy.conf.cjs` to proxy
+Gelbooru API and image requests. No separate proxy service is needed for local browser development.
 
-To build the project run:
+## Build the Angular app
+
+Create an optimized production build:
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The generated browser app is written to `dist/gelbooru/browser/`.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Run the unit tests with:
 
 ```bash
-ng test
+npm test -- --watch=false
 ```
 
-## Android app
+Check formatting for files you changed with:
 
-The Angular app can be packaged for Android with Capacitor:
+```bash
+npx prettier --check path/to/file
+```
 
-1. Install Android Studio with the Android SDK and a compatible JDK (JDK 21 for Capacitor 8).
-2. Build the web app and sync it into the Android project:
+## Build and run the Android app
+
+Install Android Studio and its SDK components listed under [Requirements](#requirements). Make
+sure JDK 21 is selected for Gradle, then build the web app and sync it to Capacitor:
+
+```bash
+npm run build:android
+```
+
+This command runs an Angular production build and copies the web assets and Capacitor plugins into
+the Android project.
+
+To open the project in Android Studio:
+
+```bash
+npm run android:open
+```
+
+To build a debug APK from the command line:
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+The APK is created at
+`android/app/build/outputs/apk/debug/app-debug.apk`. To run on a connected device or emulator:
+
+```bash
+npm run android:run
+```
+
+For a release build, first configure release signing in your local Android/Gradle environment.
+Never commit a signing keystore, passwords, or other credentials. Then build with:
+
+```bash
+cd android
+./gradlew assembleRelease
+```
+
+Without signing configured, Gradle produces an **unsigned** release APK under
+`android/app/build/outputs/apk/release/`. It must be signed with your release key before normal
+installation or distribution. Keep the same signing key safe; Android uses it to authorize future
+app updates.
+
+### Android networking notes
+
+The development proxy is for browser development only. On Android, the app calls Gelbooru directly
+and uses Capacitor's native HTTP client for API requests and media, so a separately hosted proxy is
+not required. Native video requests include Gelbooru's referrer and buffer the video before
+playback; large videos may take longer to start and use significant memory.
+
+## Contributing
+
+1. Fork the repository and create a focused branch from the current main branch.
+2. Keep changes scoped to the issue or feature, follow the existing Angular and TypeScript patterns,
+   and avoid committing generated output, credentials, signing keys, or local configuration.
+3. Add or update tests for behavior changes.
+4. Before opening a pull request, run:
 
    ```bash
-   npm run build:android
+   npm test -- --watch=false
+   npm run build
    ```
 
-3. Open the native project in Android Studio:
+5. For Android-facing changes, also run `npm run build:android` and build or launch the Android
+   project to validate the native integration.
+6. Open a pull request describing the change, how it was tested, and any known limitations.
 
-   ```bash
-   npm run android:open
-   ```
+## License
 
-The Android project is generated under `android/`. To refresh its web assets after changes,
-run `npm run build:android`.
+This project is licensed under **GNU GPL v3 only** (`GPL-3.0-only`). See [LICENSE](./LICENSE) for
+the SPDX identifier and a link to the complete license text published by the Free Software
+Foundation.
 
-The Gelbooru and image proxy routes in `proxy.conf.cjs` are for browser development only.
-The Android app sends API requests directly to Gelbooru and loads image files through
-Capacitor's native HTTP client, so no separately hosted proxy is required. Native video
-playback also uses the native client to attach Gelbooru's referrer before handing the
-downloaded media to the platform player. This buffers each video before playback, which
-can use significant memory for large files.
+## Useful references
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- [Angular documentation](https://angular.dev/)
+- [Angular CLI](https://angular.dev/tools/cli)
+- [Capacitor documentation](https://capacitorjs.com/docs)
+- [Gelbooru API documentation](https://gelbooru.com/index.php?page=wiki&s=view&id=18780)
