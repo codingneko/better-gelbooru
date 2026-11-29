@@ -1,6 +1,6 @@
 .image-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(var(--desktop-images-per-row, 5), minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1.5rem;
 }
@@ -66,4 +66,10 @@
   margin-top: 1.5rem;
   color: var(--mat-sys-on-surface-variant);
   text-align: center;
+}
+
+@media (max-width: 48rem) {
+  .image-grid {
+    grid-template-columns: repeat(var(--mobile-images-per-row, 1), minmax(0, 1fr));
+  }
 }

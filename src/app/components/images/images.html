@@ -1,6 +1,11 @@
 @if (gelbooru.postResults(); as posts) {
   @if (posts.length > 0) {
-    <section class="image-grid" aria-label="Search results">
+    <section
+      class="image-grid"
+      aria-label="Search results"
+      [style.--desktop-images-per-row]="gelbooru.displaySettings().desktopImagesPerRow"
+      [style.--mobile-images-per-row]="gelbooru.displaySettings().mobileImagesPerRow"
+    >
       @for (post of posts; track post.id) {
         @if (imageUrl(post); as url) {
           <button
@@ -21,10 +26,11 @@
               </span>
             } @else {
               <img
-                [src]="url"
+                [gelbooruMedia]="candidateUrl(post)"
                 [alt]="post.tags || 'Gelbooru post ' + post.id"
                 loading="lazy"
                 (error)="onImageError(post)"
+                (gelbooruMediaError)="onImageError(post)"
               />
             }
           </button>

@@ -1,10 +1,11 @@
 import { Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { GelbooruMedia } from '../../directives/gelbooru-media';
 import { ImagePopup } from '../image-popup/image-popup';
 import { Gelbooru, GelbooruPost } from '../../services/gelbooru';
 
 @Component({
-  imports: [],
+  imports: [GelbooruMedia],
   selector: 'app-images',
   styleUrl: './images.scss',
   templateUrl: './images.html',
@@ -55,6 +56,14 @@ export class Images implements OnDestroy {
     return this.imageCandidates(post)[this.imageUrlIndices().get(post.id) ?? 0];
   }
 
+  candidateUrl(post: GelbooruPost): string {
+    return (
+      [...new Set([post.preview_url, post.sample_url, post.file_url].filter(isUrl))].at(
+        this.imageUrlIndices().get(post.id) ?? 0,
+      ) ?? ''
+    );
+  }
+
   hasTag(post: GelbooruPost, tag: string): boolean {
     return post.tags?.split(/\s+/).includes(tag) ?? false;
   }
@@ -74,11 +83,14 @@ export class Images implements OnDestroy {
   }
 
   openImage(post: GelbooruPost): void {
+    const posts = this.gelbooru.postResults() ?? [post];
     this.dialog.open(ImagePopup, {
-      data: { post },
-      width: 'min(96vw, 72rem)',
-      maxWidth: '96vw',
-      maxHeight: '90vh',
+      data: { posts, index: posts.findIndex((result) => result.id === post.id) },
+      width: '100vw',
+      height: '100dvh',
+      maxWidth: '100vw',
+      maxHeight: '100dvh',
+      panelClass: 'image-preview-dialog',
     });
   }
 }

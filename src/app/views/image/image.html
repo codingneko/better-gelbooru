@@ -8,17 +8,33 @@
   @if (error(); as message) {
     <p class="detail-error" role="alert">{{ message }}</p>
   }
+  @if (mediaError(); as message) {
+    <p class="detail-error" role="alert">{{ message }}</p>
+  }
 
   @if (post(); as post) {
     <h1>Post {{ post.id }}</h1>
     @if (mediaUrl(post); as url) {
       <figure class="image-frame">
         @if (isVideo(post)) {
-          <video [src]="url" controls preload="metadata" playsinline>
+          <video
+            [gelbooruMedia]="url"
+            controls
+            loop
+            preload="metadata"
+            playsinline
+            (error)="onMediaError(post)"
+            (gelbooruMediaError)="onMediaError(post)"
+          >
             Your browser does not support video playback.
           </video>
         } @else {
-          <img [src]="url" [alt]="post.tags || 'Gelbooru post ' + post.id" />
+          <img
+            [gelbooruMedia]="url"
+            [alt]="post.tags || 'Gelbooru post ' + post.id"
+            (error)="onMediaError(post)"
+            (gelbooruMediaError)="onMediaError(post)"
+          />
         }
       </figure>
     }

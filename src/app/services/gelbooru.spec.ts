@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Capacitor } from '@capacitor/core';
 import { Gelbooru } from './gelbooru';
 
 describe('Gelbooru', () => {
@@ -17,6 +18,7 @@ describe('Gelbooru', () => {
 
   afterEach(() => {
     httpTestingController.verify();
+    vi.restoreAllMocks();
   });
 
   it('should be created', () => {
@@ -111,5 +113,18 @@ describe('Gelbooru', () => {
         req.params.get('api_key') === 'secret',
     );
     request.flush({ post: [] });
+  });
+
+  it('uses the native Gelbooru endpoint and direct image URLs', () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    service.searchPosts('cat').subscribe();
+
+    const request = httpTestingController.expectOne(
+      (req) => req.url === 'https://gelbooru.com/index.php' && req.params.get('tags') === 'cat',
+    );
+    request.flush({ post: [] });
+    expect(service.getImageUrl('https://img3.gelbooru.com/images/test.jpg')).toBe(
+      'https://img3.gelbooru.com/images/test.jpg',
+    );
   });
 });

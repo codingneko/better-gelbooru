@@ -1,20 +1,19 @@
 <mat-toolbar class="app-navbar">
   <div class="navbar-content">
     <div class="navbar-brand-group">
-      <a class="brand" routerLink="/">Gelbooru</a>
+      <a class="brand" routerLink="/">
+        <img src="gelbooru-logo.svg" alt="" width="36" height="36" />
+        <span>Gelbooru</span>
+      </a>
     </div>
     <app-search class="navbar-search"></app-search>
-    <div class="navbar-credentials-group">
-      <a
-        mat-flat-button
-        routerLink="/login"
-        [attr.aria-label]="hasCredentials ? 'API credentials added' : 'API credentials'"
-      >
-        <span>API credentials</span>
+    <div class="navbar-settings-group">
+      <button mat-flat-button type="button" aria-label="Settings" (click)="openSettings()">
+        <span>Settings</span>
         @if (hasCredentials) {
           <span class="credential-check" aria-hidden="true">✓</span>
         }
-      </a>
+      </button>
     </div>
   </div>
 </mat-toolbar>

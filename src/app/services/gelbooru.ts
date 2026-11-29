@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { from, map, Observable, of, throwError } from 'rxjs';
 
 export interface GelbooruTag {
   name: string;
@@ -32,17 +33,28 @@ export interface GelbooruCredentials {
   apiKey: string;
 }
 
+export interface GelbooruDisplaySettings {
+  desktopImagesPerRow: number;
+  mobileImagesPerRow: number;
+}
+
 const API_URL = '/gelbooru-api';
 const DATABASE_NAME = 'gelbooru';
 const DATABASE_VERSION = 1;
 const SETTINGS_STORE = 'settings';
 const CREDENTIALS_KEY = 'credentials';
+const DISPLAY_SETTINGS_KEY = 'display-settings';
 const POSTS_PER_PAGE = 20;
+const DEFAULT_DISPLAY_SETTINGS: GelbooruDisplaySettings = {
+  desktopImagesPerRow: 5,
+  mobileImagesPerRow: 1,
+};
 
 @Injectable({ providedIn: 'root' })
 export class Gelbooru {
   private readonly http = inject(HttpClient);
   private readonly credentialState = signal<GelbooruCredentials | null>(null);
+  private readonly displaySettingsState = signal(DEFAULT_DISPLAY_SETTINGS);
   private readonly persistenceErrorState = signal<string | null>(null);
   private readonly searchQueryState = signal('');
   private readonly postResultsState = signal<GelbooruPost[] | null>(null);
@@ -56,6 +68,7 @@ export class Gelbooru {
   private databasePromise: Promise<IDBDatabase> | null = null;
   private postResultsGeneration = 0;
   readonly credentials = this.credentialState.asReadonly();
+  readonly displaySettings = this.displaySettingsState.asReadonly();
   readonly persistenceError = this.persistenceErrorState.asReadonly();
   readonly searchQuery = this.searchQueryState.asReadonly();
   readonly postResults = this.postResultsState.asReadonly();
@@ -159,13 +172,21 @@ export class Gelbooru {
 
   async initializeCredentials(): Promise<void> {
     try {
-      const saved = await this.readCredentials();
-      if (saved !== undefined) {
-        if (!isGelbooruCredentials(saved)) {
+      const [savedCredentials, savedDisplaySettings] = await Promise.all([
+        this.readSetting(CREDENTIALS_KEY),
+        this.readSetting(DISPLAY_SETTINGS_KEY),
+      ]);
+      if (savedCredentials !== undefined) {
+        if (!isGelbooruCredentials(savedCredentials)) {
           throw new Error('Saved Gelbooru credentials are invalid.');
         }
-        this.activateCredentials(saved);
+        this.activateCredentials(savedCredentials);
       }
+      this.displaySettingsState.set(
+        savedDisplaySettings === undefined
+          ? DEFAULT_DISPLAY_SETTINGS
+          : validateDisplaySettings(savedDisplaySettings),
+      );
       this.persistenceErrorState.set(null);
     } catch (error) {
       this.persistenceErrorState.set(
@@ -181,7 +202,7 @@ export class Gelbooru {
     };
 
     try {
-      await this.writeCredentials(normalized);
+      await this.writeSetting(CREDENTIALS_KEY, normalized);
       this.activateCredentials(normalized);
       this.persistenceErrorState.set(null);
     } catch (error) {
@@ -205,6 +226,20 @@ export class Gelbooru {
     }
   }
 
+  async persistDisplaySettings(settings: GelbooruDisplaySettings): Promise<void> {
+    const validatedSettings = validateDisplaySettings(settings);
+    try {
+      await this.writeSetting(DISPLAY_SETTINGS_KEY, validatedSettings);
+      this.displaySettingsState.set(validatedSettings);
+      this.persistenceErrorState.set(null);
+    } catch (error) {
+      this.persistenceErrorState.set(
+        error instanceof Error ? error.message : 'Unable to save display settings.',
+      );
+      throw error;
+    }
+  }
+
   getTagSuggestions(query: string, limit = 10): Observable<GelbooruTag[]> {
     let params = new HttpParams()
       .set('page', 'dapi')
@@ -218,7 +253,7 @@ export class Gelbooru {
     params = this.addCredentials(params);
 
     return this.http
-      .get<unknown>(API_URL, { params })
+      .get<unknown>(this.apiUrl(), { params })
       .pipe(map((response) => parseCollection(response, 'tag', isGelbooruTag)));
   }
 
@@ -237,7 +272,7 @@ export class Gelbooru {
     params = this.addCredentials(params);
 
     return this.http
-      .get<unknown>(API_URL, { params })
+      .get<unknown>(this.apiUrl(), { params })
       .pipe(map((response) => parseCollection(response, 'post', isGelbooruPost)));
   }
 
@@ -251,7 +286,7 @@ export class Gelbooru {
     params = this.addCredentials(params);
 
     return this.http
-      .get<unknown>(API_URL, { params })
+      .get<unknown>(this.apiUrl(), { params })
       .pipe(map((response) => parseCollection(response, 'post', isGelbooruPost)[0] ?? null));
   }
 
@@ -261,7 +296,91 @@ export class Gelbooru {
       return source;
     }
 
+    if (Capacitor.isNativePlatform()) {
+      return url.href;
+    }
+
     return `/gelbooru-image/${url.hostname}${url.pathname}${url.search}`;
+  }
+
+  loadImage(source: string): Observable<string> {
+    if (!Capacitor.isNativePlatform()) {
+      return of(this.getImageUrl(source));
+    }
+
+    let url: URL;
+    try {
+      url = new URL(source);
+    } catch {
+      return throwError(() => new Error('Invalid Gelbooru image URL.'));
+    }
+
+    if (url.protocol !== 'https:' || !/^img[1-9]\.gelbooru\.com$/.test(url.hostname)) {
+      return throwError(() => new Error('Unsupported Gelbooru image host.'));
+    }
+
+    return from(
+      CapacitorHttp.get({
+        url: url.href,
+        headers: { Referer: 'https://gelbooru.com/' },
+        responseType: 'blob',
+      }),
+    ).pipe(
+      map((response) => {
+        if (response.status < 200 || response.status >= 300 || typeof response.data !== 'string') {
+          throw new Error(`Unable to load Gelbooru image (${response.status}).`);
+        }
+
+        const contentType = Object.entries(response.headers).find(
+          ([name]) => name.toLowerCase() === 'content-type',
+        )?.[1];
+        const mediaType = contentType?.split(';', 1)[0] || 'application/octet-stream';
+        return `data:${mediaType};base64,${response.data}`;
+      }),
+    );
+  }
+
+  loadVideo(source: string): Observable<string> {
+    if (!Capacitor.isNativePlatform()) {
+      return of(this.getImageUrl(source));
+    }
+
+    let url: URL;
+    try {
+      url = new URL(source);
+    } catch {
+      return throwError(() => new Error('Invalid Gelbooru video URL.'));
+    }
+
+    if (url.protocol !== 'https:' || !/^img[1-9]\.gelbooru\.com$/.test(url.hostname)) {
+      return throwError(() => new Error('Unsupported Gelbooru video host.'));
+    }
+
+    return from(
+      CapacitorHttp.get({
+        url: url.href,
+        headers: { Referer: 'https://gelbooru.com/' },
+        responseType: 'blob',
+      }),
+    ).pipe(
+      map((response) => {
+        if (response.status < 200 || response.status >= 300 || typeof response.data !== 'string') {
+          throw new Error(`Unable to load Gelbooru video (${response.status}).`);
+        }
+
+        const contentType = Object.entries(response.headers).find(
+          ([name]) => name.toLowerCase() === 'content-type',
+        )?.[1];
+        const mediaType = getVideoMediaType(contentType, url.pathname);
+        const binary = atob(response.data);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        return URL.createObjectURL(new Blob([bytes], { type: mediaType }));
+      }),
+    );
+  }
+
+  private apiUrl(): string {
+    return Capacitor.isNativePlatform() ? 'https://gelbooru.com/index.php' : API_URL;
   }
 
   private addCredentials(params: HttpParams): HttpParams {
@@ -300,33 +419,33 @@ export class Gelbooru {
     return databasePromise;
   }
 
-  private async readCredentials(): Promise<unknown> {
+  private async readSetting(key: string): Promise<unknown> {
     const database = await this.openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction(SETTINGS_STORE, 'readonly');
-      const request = transaction.objectStore(SETTINGS_STORE).get(CREDENTIALS_KEY);
+      const request = transaction.objectStore(SETTINGS_STORE).get(key);
       let result: unknown;
       request.onsuccess = () => {
         result = request.result;
       };
       transaction.oncomplete = () => resolve(result);
       transaction.onerror = () =>
-        reject(transaction.error ?? new Error('Unable to read saved credentials.'));
+        reject(transaction.error ?? new Error(`Unable to read saved setting "${key}".`));
       transaction.onabort = () =>
-        reject(transaction.error ?? new Error('Reading saved credentials was aborted.'));
+        reject(transaction.error ?? new Error(`Reading saved setting "${key}" was aborted.`));
     });
   }
 
-  private async writeCredentials(credentials: GelbooruCredentials): Promise<void> {
+  private async writeSetting(key: string, value: unknown): Promise<void> {
     const database = await this.openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction(SETTINGS_STORE, 'readwrite');
-      transaction.objectStore(SETTINGS_STORE).put(credentials, CREDENTIALS_KEY);
+      transaction.objectStore(SETTINGS_STORE).put(value, key);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
-        reject(transaction.error ?? new Error('Unable to save credentials.'));
+        reject(transaction.error ?? new Error(`Unable to save setting "${key}".`));
       transaction.onabort = () =>
-        reject(transaction.error ?? new Error('Saving credentials was aborted.'));
+        reject(transaction.error ?? new Error(`Saving setting "${key}" was aborted.`));
     });
   }
 
@@ -425,4 +544,41 @@ function isGelbooruCredentials(value: unknown): value is GelbooruCredentials {
   return (
     isRecord(value) && typeof value['userId'] === 'string' && typeof value['apiKey'] === 'string'
   );
+}
+
+function validateDisplaySettings(value: unknown): GelbooruDisplaySettings {
+  if (!isRecord(value)) {
+    throw new Error('Saved image layout settings are invalid.');
+  }
+
+  const desktopImagesPerRow = value['desktopImagesPerRow'];
+  const mobileImagesPerRow = value['mobileImagesPerRow'];
+  if (!isIntegerInRange(desktopImagesPerRow, 2, 8) || !isIntegerInRange(mobileImagesPerRow, 1, 4)) {
+    throw new Error('Saved image layout settings are invalid.');
+  }
+
+  return {
+    desktopImagesPerRow,
+    mobileImagesPerRow,
+  };
+}
+
+function isIntegerInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function getVideoMediaType(contentType: string | undefined, pathname: string): string {
+  const declaredType = contentType?.split(';', 1)[0]?.trim().toLowerCase();
+  if (declaredType?.startsWith('video/')) {
+    return declaredType;
+  }
+
+  switch (pathname.split('.').pop()?.toLowerCase()) {
+    case 'webm':
+      return 'video/webm';
+    case 'mov':
+      return 'video/quicktime';
+    default:
+      return 'video/mp4';
+  }
 }

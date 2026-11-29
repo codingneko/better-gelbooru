@@ -1,31 +1,18 @@
 <section class="login-card">
   @if (dialogRef) {
-    <h2 mat-dialog-title>Gelbooru API credentials</h2>
+    <h2 mat-dialog-title>Settings</h2>
     <mat-dialog-content>
+      <h3>API Credentials</h3>
       <ng-container *ngTemplateOutlet="credentialsFields"></ng-container>
+      <ng-container *ngTemplateOutlet="credentialActions"></ng-container>
+      <ng-container *ngTemplateOutlet="displaySettingsFields"></ng-container>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      @if (gelbooru.credentials()) {
-        <button
-          mat-button
-          type="button"
-          (click)="clearCredentials()"
-          [disabled]="saving || clearing"
-        >
-          {{ clearing ? 'Clearing…' : 'Clear' }}
-        </button>
-      }
-      <button
-        mat-flat-button
-        type="submit"
-        form="credentials-form"
-        [disabled]="credentialsForm.invalid || saving || clearing"
-      >
-        {{ saving ? 'Saving…' : 'Save credentials' }}
-      </button>
+      <button mat-button type="button" mat-dialog-close>Close</button>
     </mat-dialog-actions>
   } @else {
-    <h1>Gelbooru API credentials</h1>
+    <h1>Settings</h1>
+    <h2>API Credentials</h2>
     <p>
       Add your Gelbooru user ID and API key to use authenticated API requests. You can find these in
       your Gelbooru account settings.
@@ -35,28 +22,31 @@
       a shared device.
     </p>
     <ng-container *ngTemplateOutlet="credentialsFields"></ng-container>
-    <div class="page-actions">
-      @if (gelbooru.credentials()) {
-        <button
-          mat-button
-          type="button"
-          (click)="clearCredentials()"
-          [disabled]="saving || clearing"
-        >
-          {{ clearing ? 'Clearing…' : 'Clear credentials' }}
-        </button>
-      }
-      <button
-        mat-flat-button
-        type="submit"
-        form="credentials-form"
-        [disabled]="credentialsForm.invalid || saving || clearing"
-      >
-        {{ saving ? 'Saving…' : 'Save credentials' }}
-      </button>
-    </div>
+    <ng-container *ngTemplateOutlet="credentialActions"></ng-container>
+    <ng-container *ngTemplateOutlet="displaySettingsFields"></ng-container>
   }
 </section>
+
+<ng-template #credentialActions>
+  <div class="credential-actions">
+    @if (gelbooru.credentials()) {
+      <button mat-button type="button" (click)="clearCredentials()" [disabled]="saving || clearing">
+        {{ clearing ? 'Clearing…' : dialogRef ? 'Clear' : 'Clear credentials' }}
+      </button>
+    }
+    <button
+      mat-flat-button
+      type="submit"
+      form="credentials-form"
+      [disabled]="credentialsForm.invalid || saving || clearing"
+    >
+      {{ saving ? 'Saving…' : 'Save credentials' }}
+    </button>
+    @if (saved) {
+      <p class="saved-message" role="status">Credentials saved in this browser.</p>
+    }
+  </div>
+</ng-template>
 
 <ng-template #credentialsFields>
   <form id="credentials-form" [formGroup]="credentialsForm" (ngSubmit)="saveCredentials()">
@@ -83,9 +73,45 @@
   </form>
 </ng-template>
 
+<ng-template #displaySettingsFields>
+  <form
+    id="display-settings-form"
+    class="display-settings-form"
+    [formGroup]="settingsForm"
+    (ngSubmit)="saveDisplaySettings()"
+  >
+    <h2>Image layout</h2>
+    <mat-form-field appearance="outline">
+      <mat-label>Images per row on desktop</mat-label>
+      <mat-select formControlName="desktopImagesPerRow" (selectionChange)="settingsSaved = false">
+        @for (count of desktopImageOptions; track count) {
+          <mat-option [value]="count">{{ count }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Images per row on mobile</mat-label>
+      <mat-select formControlName="mobileImagesPerRow" (selectionChange)="settingsSaved = false">
+        @for (count of mobileImageOptions; track count) {
+          <mat-option [value]="count">{{ count }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <div class="settings-actions">
+      <button
+        mat-button
+        type="submit"
+        [disabled]="settingsForm.invalid || settingsForm.pristine || savingSettings"
+      >
+        {{ savingSettings ? 'Saving…' : 'Save image layout' }}
+      </button>
+      @if (settingsSaved) {
+        <span role="status">Image layout saved.</span>
+      }
+    </div>
+  </form>
+</ng-template>
+
 @if (formError) {
   <p class="form-error" role="alert">{{ formError }}</p>
-}
-@if (saved) {
-  <p class="saved-message" role="status">Credentials saved in this browser.</p>
 }

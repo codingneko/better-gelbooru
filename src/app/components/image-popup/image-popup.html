@@ -1,24 +1,101 @@
-<h2 mat-dialog-title>Post {{ data.post.id }}</h2>
+<header class="preview-header">
+  <h2 mat-dialog-title>Post {{ currentPost().id }}</h2>
+  <button mat-icon-button type="button" aria-label="Close preview" mat-dialog-close>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  </button>
+</header>
 <mat-dialog-content class="image-preview">
-  @if (brokenMedia()) {
-    <p role="img" aria-label="Image unavailable">Image unavailable</p>
-  } @else if (mediaUrl(); as url) {
-    @if (isVideo()) {
-      <video [src]="url" controls preload="metadata" playsinline (error)="onMediaError()">
-        Your browser does not support video playback.
-      </video>
-    } @else {
-      <img
-        [src]="url"
-        [alt]="data.post.tags || 'Gelbooru post ' + data.post.id"
-        (error)="onMediaError()"
-      />
+  <div
+    class="preview-media"
+    (pointerdown)="onSwipeStart($event)"
+    (pointerup)="onSwipeEnd($event)"
+    (pointercancel)="onSwipeCancel()"
+  >
+    @if (mediaLoading() && !brokenMedia()) {
+      <div class="media-loader" role="status" aria-label="Loading media">
+        <span class="media-spinner" aria-hidden="true"></span>
+      </div>
     }
-  } @else {
-    <p role="img" aria-label="Preview unavailable">Preview unavailable</p>
-  }
+    @if (brokenMedia()) {
+      <p role="img" [attr.aria-label]="isVideo() ? 'Video unavailable' : 'Image unavailable'">
+        {{ isVideo() ? 'Video unavailable' : 'Image unavailable' }}
+      </p>
+    } @else if (mediaUrl(); as url) {
+      @if (isVideo()) {
+        <video
+          [gelbooruMedia]="url"
+          controls
+          loop
+          preload="metadata"
+          playsinline
+          (loadeddata)="onMediaLoaded()"
+          (error)="onMediaError()"
+          (gelbooruMediaError)="onMediaError()"
+        >
+          Your browser does not support video playback.
+        </video>
+      } @else {
+        <img
+          #previewImage
+          [gelbooruMedia]="url"
+          [alt]="currentPost().tags || 'Gelbooru post ' + currentPost().id"
+          [style.transform]="imageTransform()"
+          (pointerdown)="onImagePointerDown($event)"
+          (pointermove)="onImagePointerMove($event, previewImage)"
+          (pointerup)="onImagePointerEnd($event, previewImage)"
+          (pointercancel)="onImagePointerEnd($event, previewImage)"
+          (load)="onMediaLoaded()"
+          (error)="onMediaError()"
+          (gelbooruMediaError)="onMediaError()"
+        />
+      }
+    } @else {
+      <p role="img" aria-label="Preview unavailable">Preview unavailable</p>
+    }
+  </div>
+  <nav class="preview-navigation" aria-label="Image navigation">
+    @if (hasPrevious()) {
+      <button
+        class="preview-arrow preview-arrow-previous"
+        type="button"
+        aria-label="Previous image"
+        (click)="previous()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+        </svg>
+        <span>Previous</span>
+      </button>
+    } @else {
+      <span></span>
+    }
+    <div class="preview-position" aria-live="polite">
+      <span>{{ currentIndex() + 1 }} / {{ data.posts.length }}</span>
+      @if (zoomScale() > 1) {
+        <button class="zoom-reset" type="button" (click)="resetZoom()">
+          Reset zoom ({{ zoomPercent() }}%)
+        </button>
+      }
+    </div>
+    @if (hasNext()) {
+      <button
+        class="preview-arrow preview-arrow-next"
+        type="button"
+        aria-label="Next image"
+        (click)="next()"
+      >
+        <span>Next</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9.5 5.5 6.5 6.5-6.5 6.5" />
+        </svg>
+      </button>
+    } @else {
+      <span></span>
+    }
+  </nav>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Close</button>
   <button mat-flat-button type="button" (click)="openFullImage()">Full image</button>
 </mat-dialog-actions>

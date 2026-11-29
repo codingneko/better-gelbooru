@@ -3,11 +3,12 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { GelbooruMedia } from '../../directives/gelbooru-media';
 import { catchError, distinctUntilChanged, finalize, map, of, switchMap, tap } from 'rxjs';
 import { Gelbooru, GelbooruPost } from '../../services/gelbooru';
 
 @Component({
-  imports: [DatePipe, MatButtonModule, RouterLink],
+  imports: [DatePipe, GelbooruMedia, MatButtonModule, RouterLink],
   selector: 'app-image',
   styleUrl: './image.scss',
   templateUrl: './image.html',
@@ -16,6 +17,7 @@ export class Image {
   readonly post = signal<GelbooruPost | null>(null);
   readonly isLoading = signal(true);
   readonly error = signal('');
+  readonly mediaError = signal('');
 
   private readonly route = inject(ActivatedRoute);
   private readonly gelbooru = inject(Gelbooru);
@@ -69,6 +71,12 @@ export class Image {
       ? post.file_url
       : post.file_url || post.sample_url || post.preview_url;
     return source ? this.gelbooru.getImageUrl(source) : undefined;
+  }
+
+  onMediaError(post: GelbooruPost): void {
+    this.mediaError.set(
+      this.isVideo(post) ? 'Unable to load this video.' : 'Unable to load this image.',
+    );
   }
 
   tags(post: GelbooruPost): string[] {

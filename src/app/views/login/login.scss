@@ -16,19 +16,42 @@ h2 {
   margin-top: 0;
 }
 
+h3 {
+  margin: 0 0 0.75rem;
+}
+
 form {
   display: grid;
   gap: 0.5rem;
+}
+
+.display-settings-form {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.display-settings-form h2 {
+  font-size: 1.125rem;
 }
 
 mat-form-field {
   width: 100%;
 }
 
-.page-actions {
+.credential-actions,
+.settings-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+.credential-actions .saved-message {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: right;
 }
 
 .saved-message {

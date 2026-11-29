@@ -48,6 +48,16 @@ describe('Images', () => {
     expect(image.getAttribute('src')).toBe('https://example.com/preview.jpg');
     expect(image.alt).toBe('cat blue_eyes animated');
     expect(fixture.nativeElement.querySelector('.image-result.animated-post')).toBeTruthy();
+    expect(
+      (fixture.nativeElement.querySelector('.image-grid') as HTMLElement).style.getPropertyValue(
+        '--desktop-images-per-row',
+      ),
+    ).toBe('5');
+    expect(
+      (fixture.nativeElement.querySelector('.image-grid') as HTMLElement).style.getPropertyValue(
+        '--mobile-images-per-row',
+      ),
+    ).toBe('1');
   });
 
   it('opens the image popup when an image preview is clicked', () => {
@@ -65,8 +75,12 @@ describe('Images', () => {
     expect(openDialog).toHaveBeenCalledWith(
       ImagePopup,
       expect.objectContaining({
-        data: { post },
-        width: 'min(96vw, 72rem)',
+        data: { posts: [post], index: 0 },
+        width: '100vw',
+        height: '100dvh',
+        maxWidth: '100vw',
+        maxHeight: '100dvh',
+        panelClass: 'image-preview-dialog',
       }),
     );
   });
